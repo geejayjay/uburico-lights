@@ -172,7 +172,7 @@ static int __init cf56pro_leds_init(void)
 	 */
 	region_a = ioremap_np(REGION_A_BASE, REGION_SIZE);
 	if (!region_a) {
-		pr_warn("cf56pro_leds: ioremap_np unavailable for region A, trying ioremap\n");
+		pr_debug("cf56pro_leds: ioremap_np unavailable for region A, trying ioremap\n");
 		region_a = ioremap(REGION_A_BASE, REGION_SIZE);
 	}
 	if (!region_a) {
@@ -183,7 +183,7 @@ static int __init cf56pro_leds_init(void)
 
 	region_d = ioremap_np(REGION_D_BASE, REGION_SIZE);
 	if (!region_d) {
-		pr_warn("cf56pro_leds: ioremap_np unavailable for region D, trying ioremap\n");
+		pr_debug("cf56pro_leds: ioremap_np unavailable for region D, trying ioremap\n");
 		region_d = ioremap(REGION_D_BASE, REGION_SIZE);
 	}
 	if (!region_d) {

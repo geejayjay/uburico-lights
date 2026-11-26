@@ -1,7 +1,10 @@
 [Unit]
 Description=ORICO CF56Pro NAS Bay LED Daemon (uburico-lights)
-Documentation=https://github.com/your-username/uburico-lights
-After=systemd-modules-load.service udev-settle.service
+Documentation=https://github.com/geejayjay/uburico-lights
+After=systemd-modules-load.service systemd-udev-settle.service
+# Give up after 5 failed starts in 5 minutes instead of retrying forever
+StartLimitIntervalSec=300
+StartLimitBurst=5
 After=zfs-import.target
 Wants=zfs-import.target
 
@@ -11,6 +14,9 @@ ExecStart=/usr/local/sbin/cf56pro-ledd
 Restart=on-failure
 RestartSec=10
 
+# Load the kernel module (no-op if already loaded). If this fails, the
+# module is not built for the running kernel: check `dkms status`.
+ExecStartPre=/sbin/modprobe orico_cf56pro_leds
 # Wait up to 10s for the kernel module to register sysfs nodes
 ExecStartPre=/bin/sh -c 'for i in $(seq 1 10); do [ -e /sys/class/leds/cf56pro:bay1:blue ] && exit 0; sleep 1; done; echo "cf56pro LED sysfs not found after 10s"; exit 1'
 

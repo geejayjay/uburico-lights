@@ -78,28 +78,44 @@ This project replaces that entirely:
 | ---------------------------------------------- | ---------------------------------------- |
 | Linux kernel headers (matching running kernel) | Build the kernel module                  |
 | gcc, make                                      | Build everything                         |
+| dkms                                           | Rebuild the module on kernel updates (strongly recommended) |
 | zfsutils-linux                                 | ZFS pool membership detection (optional) |
 | smartmontools                                  | SMART health monitoring (optional)       |
 
-### Install kernel headers
+### Install kernel headers and DKMS
 
-| Distro          | Command                                    |
-| --------------- | ------------------------------------------ |
-| Ubuntu / Debian | sudo apt install linux-headers-$(uname -r) |
+| Distro          | Command                                                     |
+| --------------- | ----------------------------------------------------------- |
+| Proxmox VE      | sudo apt install proxmox-default-headers dkms build-essential |
+| Ubuntu / Debian | sudo apt install linux-headers-$(uname -r) dkms build-essential |
+
+On Proxmox, `proxmox-default-headers` pulls in the headers for every new
+kernel automatically, which DKMS needs to rebuild the module.
+
+### Why DKMS?
+
+The LED driver is an out-of-tree kernel module, so it has to be compiled
+for each kernel version. Without DKMS it only exists for the kernel that
+was running when you ran `make install`. After the next kernel update and
+reboot the module is missing, the daemon can't find the LEDs, and
+everything goes dark.
+
+When `dkms` is installed, `make install` registers the module with DKMS
+(source in `/usr/src/orico-<model>-leds-<version>`), and it is rebuilt
+automatically every time a new kernel is installed. `make install` also
+writes `/etc/modules-load.d/<model>-leds.conf` so the module loads on
+boot.
 
 ---
 
 ## CF1000 Installation (10-bay NAS)
 
 ```bash
-make
-sudo make install
-
-# Auto-load module on boot
-echo 'orico_cf1000_leds' | sudo tee /etc/modules-load.d/cf1000-leds.conf
+make cf1000
+sudo make install-cf1000   # module (via DKMS), daemon, config, unit, autoload
 
 # Enable and start the daemon
-sudo make enable
+sudo make enable-cf1000
 ```
 
 ---
@@ -112,10 +128,7 @@ sudo make enable
 
 ```bash
 make cf56pro
-sudo make install-cf56pro
-
-# Auto-load module on boot
-echo 'orico_cf56pro_leds' | sudo tee /etc/modules-load.d/cf56pro-leds.conf
+sudo make install-cf56pro   # module (via DKMS), daemon, config, unit, autoload
 
 # Enable and start the daemon
 sudo make enable-cf56pro
@@ -186,7 +199,7 @@ journalctl -u cf56pro-ledd -f
 ### Status at a glance
 
 ```bash
-make status
+make status-cf56pro   # or: make status-cf1000
 ```
 
 ### Run in foreground (debugging)
@@ -286,6 +299,21 @@ with your enrolled MOK key.
 ---
 
 ## Troubleshooting
+
+**LEDs stopped working after a reboot or kernel update**
+The module was not built for the new kernel. Check:
+
+```bash
+uname -r                              # running kernel
+dkms status | grep orico              # should list it as "installed"
+systemctl status cf56pro-ledd         # (or cf1000-ledd)
+```
+
+If you installed before DKMS support was added (module under
+`/lib/modules/<kernel>/extra/`), install `dkms` and rerun
+`sudo make install-cf56pro` (or `install-cf1000`) once. From then on new
+kernels are handled automatically. To fix just the current kernel by hand:
+`sudo dkms autoinstall && sudo systemctl restart cf56pro-ledd`.
 
 **LEDs don't respond after insmod**
 Check dmesg | grep cf56pro (or cf1000). Verify with lsmod | grep orico.

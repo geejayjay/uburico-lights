@@ -12,6 +12,8 @@ Module.symvers
 # Userspace binaries
 cf1000-ledd
 cf1000_led_test
+cf56pro-ledd
+cf56pro_led_test
 
 # Misc
 .tmp_versions/
