@@ -1,0 +1,4 @@
+# Linux-only project: always store and check out with LF.
+# CRLF breaks dkms.conf (sourced by bash), Makefile continuations
+# and shell snippets in the systemd units.
+* text=auto eol=lf
